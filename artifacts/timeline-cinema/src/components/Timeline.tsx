@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Movie } from '../data/movies';
+import { PosterImage } from './shared';
 
 export const Timeline = ({ 
   timeline, 
@@ -34,11 +35,7 @@ export const Timeline = ({
               animate={{ scale: 1, opacity: 1 }}
               className="relative w-32 sm:w-40 aspect-[2/3] rounded border-2 border-border overflow-hidden mx-2 flex-shrink-0 bg-card"
             >
-              <img 
-                src={`https://image.tmdb.org/t/p/w342${movie.posterPath}`}
-                alt={movie.titleEs}
-                className="w-full h-full object-cover"
-              />
+              <PosterImage posterPath={movie.posterPath} alt={movie.titleEs} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-3">
                 <p className="text-xs sm:text-sm font-semibold text-white leading-tight mb-1">{movie.titleEs}</p>
                 {showYears && (

@@ -1,0 +1,75 @@
+Fix the current app.
+
+Problems:
+1. Some movie posters are broken or not loading.
+2. Pixelated posters are not becoming fully visible after one full turn.
+3. I need the movie source and popularity filter to be explicit.
+
+Requirements:
+
+MOVIE SOURCE
+Use TMDB API if an API key is available.
+If not, use a local fallback movie database inside the code.
+
+Each movie object must include:
+- title
+- releaseYear
+- posterUrl
+- tmdbVoteCount
+- tmdbRating
+- popularity
+
+FILTER
+Only include recognizable movies.
+
+Use these filters:
+- vote_count >= 5000
+- vote_average >= 4
+- poster_path must exist
+- release year between 1920 and 2024
+
+If using local fallback data, include at least 100 well-known movies manually.
+
+POSTER FIX
+Before displaying a poster:
+- check that posterUrl exists
+- check that it is not null or undefined
+- if posterUrl is missing, do not include that movie in the deck
+- never show broken image icons
+- add a fallback placeholder only for debugging, but filtered movies should normally always have posters
+
+PIXELATED POSTER MECHANIC
+Fix this exact rule:
+
+When a card is newly drawn into the player's hand:
+- its poster is pixelated
+
+If the player completes one turn and the card remains in hand:
+- that card becomes fully revealed
+
+This is NOT gradual.
+It goes from:
+pixelated poster -> full poster
+
+Implementation:
+- each card in hand should have a property called isNew or isPixelated
+- newly drawn cards have isPixelated = true
+- after the player makes a move, all surviving cards in hand should become isPixelated = false
+- then draw a new card with isPixelated = true
+
+VISUAL
+Pixelated cards should use CSS:
+filter: blur(8px) pixelated effect if possible
+image-rendering: pixelated
+transform: scale(1.02)
+
+Revealed cards should show the normal clear poster.
+
+DEBUG PANEL
+Add a small hidden/debug section or console logs showing:
+- total movies loaded
+- movies after filtering
+- current deck size
+- whether each hand card is pixelated or revealed
+
+Also add comments in the code explaining where the movies come from and how the filtering works.
