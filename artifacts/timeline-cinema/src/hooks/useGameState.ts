@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
-import { movies, Movie } from '../data/movies';
+import { useState, useCallback } from 'react';
+import { Movie } from '../data/movies';
+import { MoviePool } from './useTmdbMovies';
 
 export interface HandCard {
   movie: Movie;
   /**
-   * isPixelated = true  → poster is blurred/pixelated (card was just drawn this turn)
-   * isPixelated = false → poster is fully visible (card survived at least one full turn)
+   * isPixelated = true  → card was just drawn; poster is blurred to hide hints.
+   * isPixelated = false → card survived at least one full turn; poster is clear.
    */
   isPixelated: boolean;
 }
@@ -21,58 +22,91 @@ export interface GameState {
   moviesPlaced: number;
   round: number;
   dailyNumber: number;
+  movieSource: 'tmdb' | 'fallback';
 }
 
-// Simple LCG random number generator seeded by the date
+// ─── LCG seeded RNG (deterministic, date-based) ───────────────────────────────
 function lcg(seed: number) {
-  let s = seed;
-  return function () {
-    s = (s * 1664525 + 1013904223) & 0xffffffff;
-    // Ensure positive result
-    return (s >>> 0) / 4294967296;
+  let s = seed >>> 0; // force unsigned 32-bit
+  return function (): number {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
   };
 }
 
-/**
- * After any player turn (correct or wrong placement), ALL cards that were
- * already in hand BEFORE the turn become fully revealed (isPixelated = false).
- * Only the freshly drawn replacement card starts as pixelated.
- */
+// ─── Seeded Fisher-Yates shuffle ─────────────────────────────────────────────
+function seededShuffle<T>(arr: T[], random: () => number): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ─── Reveal helper ───────────────────────────────────────────────────────────
 function revealSurvivingCards(hand: HandCard[]): HandCard[] {
   return hand.map(c => ({ ...c, isPixelated: false }));
 }
 
-export function useGameState() {
+// ─── Game initialisation ─────────────────────────────────────────────────────
+/**
+ * Build a deterministic daily challenge from the provided movie pool.
+ *
+ * Selection rules:
+ *  1. Anchor movie  → must be in pool.anchorIds (curated famous movies).
+ *     Pick deterministically from that subset.
+ *  2. Remaining 10 → picked from the rest of the pool (filtered, deduped).
+ *
+ * All players get identical cards on the same calendar day.
+ */
+export function buildDailyGame(pool: MoviePool): Omit<GameState, 'phase' | 'lives' | 'combo' | 'maxCombo' | 'moviesPlaced' | 'round'> {
+  const now = new Date();
+  const epoch = new Date('2024-01-01').getTime();
+  const dailyNumber = Math.floor((now.getTime() - epoch) / 86400000) + 1;
+  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const random = lcg(seed);
+
+  const { movies, anchorIds, source } = pool;
+
+  // Split pool into anchor candidates and the rest
+  const anchorCandidates = movies.filter(m => anchorIds.has(m.id));
+  const nonAnchor = movies.filter(m => !anchorIds.has(m.id));
+
+  // If no anchor candidates found (shouldn't happen), fall back to first movie
+  const shuffledAnchors = seededShuffle(anchorCandidates.length > 0 ? anchorCandidates : movies, random);
+  const anchor = shuffledAnchors[0];
+
+  // Pick 10 movies from the non-anchor pool (shuffled deterministically)
+  const shuffledRest = seededShuffle(nonAnchor.filter(m => m.id !== anchor.id), random);
+  const pick10 = shuffledRest.slice(0, 10);
+
+  const hand: HandCard[] = pick10.slice(0, 3).map(movie => ({ movie, isPixelated: true }));
+  const deck = pick10.slice(3);
+
+  return {
+    timeline: [anchor],
+    hand,
+    deck,
+    dailyNumber,
+    movieSource: source,
+  };
+}
+
+// ─── Hook ────────────────────────────────────────────────────────────────────
+export function useGameState(pool: MoviePool | null) {
   const [state, setState] = useState<GameState | null>(null);
   const [selectedCard, setSelectedCard] = useState<HandCard | null>(null);
   const [isWrongAnswer, setIsWrongAnswer] = useState(false);
 
-  const initGame = useCallback(() => {
-    const now = new Date();
-    // Daily challenge number: days since the game's epoch (2024-01-01)
-    const epoch = new Date('2024-01-01').getTime();
-    const dailyNumber = Math.floor((now.getTime() - epoch) / 86400000) + 1;
-
-    // Seed: unique per calendar day
-    const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    const random = lcg(seed);
-
-    // Shuffle the filtered movie list and pick 11 (1 anchor + 10 to place)
-    const shuffled = [...movies]
-      .sort(() => random() - 0.5)
-      .slice(0, 11);
-
-    const anchorMovie = shuffled[0];
-    // Initial 3 hand cards are pixelated (freshly drawn)
-    const hand: HandCard[] = shuffled.slice(1, 4).map(movie => ({
-      movie,
-      isPixelated: true,
-    }));
-    const deck = shuffled.slice(4);
+  const initGame = useCallback((moviePool: MoviePool) => {
+    const daily = buildDailyGame(moviePool);
 
     console.log(
-      `[Timeline Cinema] Game init — deck size: ${deck.length}, hand: ${hand.length}, ` +
-      `anchor: "${anchorMovie.titleEs}" (${anchorMovie.year}), daily #${dailyNumber}`
+      `[Timeline Cinema] Game init — source: ${daily.movieSource}, ` +
+      `pool: ${moviePool.movies.length} movies, deck: ${daily.deck.length}, ` +
+      `anchor: "${daily.timeline[0].titleEs}" (${daily.timeline[0].year}), ` +
+      `daily #${daily.dailyNumber}`
     );
 
     setState({
@@ -80,27 +114,20 @@ export function useGameState() {
       lives: 2,
       combo: 0,
       maxCombo: 0,
-      timeline: [anchorMovie],
-      hand,
-      deck,
       moviesPlaced: 0,
       round: 1,
-      dailyNumber,
+      ...daily,
     });
     setSelectedCard(null);
   }, []);
 
-  useEffect(() => {
-    initGame();
-  }, [initGame]);
-
-  const placeMovie = (indexInTimeline: number) => {
+  const placeMovie = useCallback((indexInTimeline: number) => {
     if (!state || !selectedCard || state.phase !== 'playing') return;
 
     const movie = selectedCard.movie;
     const { timeline } = state;
 
-    // Check whether the insertion point is chronologically valid
+    // Validate chronological position (same-year = correct)
     let isCorrect = true;
     if (indexInTimeline > 0 && movie.year < timeline[indexInTimeline - 1].year) {
       isCorrect = false;
@@ -110,16 +137,13 @@ export function useGameState() {
     }
 
     if (isCorrect) {
-      // Insert movie into timeline at chosen position
       const newTimeline = [...timeline];
       newTimeline.splice(indexInTimeline, 0, movie);
 
-      // All surviving hand cards become revealed (they lived through this round)
       const survivingHand = revealSurvivingCards(
         state.hand.filter(c => c.movie.id !== movie.id)
       );
 
-      // Draw the next card from deck (always starts pixelated)
       const newDeck = [...state.deck];
       if (newDeck.length > 0) {
         survivingHand.push({ movie: newDeck.shift()!, isPixelated: true });
@@ -130,8 +154,8 @@ export function useGameState() {
       const maxCombo = Math.max(state.maxCombo, combo);
 
       console.log(
-        `[Timeline Cinema] ✓ Correct! "${movie.titleEs}" (${movie.year}) at index ${indexInTimeline}. ` +
-        `Placed: ${moviesPlaced}/10 | Combo: ${combo} | Hand pixelated: ${survivingHand.filter(c => c.isPixelated).length}`
+        `[Timeline Cinema] ✓ Correct! "${movie.titleEs}" (${movie.year}) ` +
+        `at index ${indexInTimeline}. Placed: ${moviesPlaced}/10 | Combo: ${combo}`
       );
 
       setState(prev => ({
@@ -148,18 +172,15 @@ export function useGameState() {
       setSelectedCard(null);
 
     } else {
-      // Wrong answer: flash red, lose a life
       setIsWrongAnswer(true);
       setTimeout(() => setIsWrongAnswer(false), 400);
 
       const lives = state.lives - 1;
-
-      // Surviving cards ALSO get revealed on wrong turns (the round still passed)
       const revealedHand = revealSurvivingCards(state.hand);
 
       console.log(
-        `[Timeline Cinema] ✗ Wrong! "${movie.titleEs}" (${movie.year}) at index ${indexInTimeline}. ` +
-        `Lives left: ${lives}`
+        `[Timeline Cinema] ✗ Wrong! "${movie.titleEs}" (${movie.year}) ` +
+        `at index ${indexInTimeline}. Lives left: ${lives}`
       );
 
       setState(prev => ({
@@ -172,7 +193,7 @@ export function useGameState() {
       }));
       setSelectedCard(null);
     }
-  };
+  }, [state, selectedCard]);
 
   return {
     state,
@@ -181,5 +202,6 @@ export function useGameState() {
     placeMovie,
     isWrongAnswer,
     initGame,
+    pool,
   };
 }
