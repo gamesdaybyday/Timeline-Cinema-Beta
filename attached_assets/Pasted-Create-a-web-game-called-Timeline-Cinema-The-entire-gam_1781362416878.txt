@@ -1,0 +1,347 @@
+Create a web game called **"Timeline Cinema"**.
+
+The entire game interface and all text shown to players must be in **Spanish**.
+
+The code, comments and internal variable names can be in English.
+
+# OVERVIEW
+
+Timeline Cinema is a daily movie timeline game inspired by Timeline, Hitster and Wordle.
+
+Players must place movies in the correct chronological order based on their theatrical release year.
+
+The game should feel premium, addictive, elegant and highly shareable.
+
+The visual style should feel like a mix between:
+
+* a cinema museum
+* a vintage film archive
+* a modern premium mobile game
+
+This is NOT a corporate dashboard.
+
+This should feel like a game people want to play every day.
+
+# CORE GAMEPLAY
+
+The objective is to correctly place 10 movies in a timeline.
+
+Players start with:
+
+* 2 lives ❤️❤️
+* 3 movie cards in hand
+* 1 movie already placed on the timeline
+
+The starting movie must be a very famous movie.
+
+Examples:
+
+* Titanic
+* Avatar
+* Star Wars
+* Jurassic Park
+* The Godfather
+* Gladiator
+* Toy Story
+
+The starting movie DOES NOT show its release year.
+
+The player only sees:
+
+Titanic
+
+No year.
+No hints.
+
+# TIMELINE
+
+The timeline should be displayed as a beautiful horizontal film strip.
+
+The film strip grows as movies are added.
+
+When a movie is correctly placed:
+
+* its release year is revealed
+* its poster is revealed
+* it becomes permanently visible on the timeline
+
+Example:
+
+Alien (1979)
+
+Titanic (1997)
+
+Avatar (2009)
+
+At the beginning only the first movie has no year.
+
+As soon as another movie is correctly placed, the years of all placed movies become visible.
+
+# MOVIE CARDS
+
+Players always hold exactly 3 cards.
+
+Each card contains:
+
+* movie title
+* movie poster
+
+However:
+
+NEWLY DRAWN CARDS HAVE A PIXELATED POSTER.
+
+Example:
+
+Alien
+
+[pixelated poster]
+
+# REVEAL MECHANIC
+
+This is a key feature of the game.
+
+When a card is first drawn:
+
+* poster is pixelated
+
+If that card survives one full round without being played:
+
+* the poster becomes fully visible
+
+NOT gradually.
+
+One step only.
+
+Pixelated -> Fully revealed.
+
+This creates a strategic decision:
+
+Do I play it now?
+
+Or do I wait one turn to get more information?
+
+# TURN FLOW
+
+1. Player chooses one of the 3 cards.
+2. Player drags it into the timeline.
+3. Game checks whether placement is correct.
+4. If correct:
+
+   * card joins timeline
+   * year is revealed
+   * poster is revealed
+   * combo increases
+5. Draw a new card.
+6. Any surviving pixelated cards become fully revealed.
+
+# LIVES
+
+Player starts with:
+
+❤️❤️
+
+Wrong answer:
+
+❤️🖤
+
+Second wrong answer:
+
+🖤🖤
+
+Game Over.
+
+# COMBO SYSTEM
+
+Every consecutive correct placement increases the combo.
+
+Examples:
+
+🔥 x2
+🔥 x3
+🔥 x4
+🔥 x5
+
+Combos provide no gameplay advantage.
+
+They exist for prestige, excitement and sharing.
+
+Display combo permanently at the top of the screen.
+
+Animate combo increases.
+
+# WIN CONDITION
+
+The player wins after correctly placing 10 movies.
+
+Show a cinematic victory screen.
+
+Example:
+
+🏆 VICTORIA
+
+10/10 películas
+
+❤️❤️
+
+🔥 Combo máximo: x8
+
+# DAILY MODE
+
+Every day all players receive exactly the same challenge.
+
+Example:
+
+Timeline Cinema #143
+
+This allows score sharing and comparison.
+
+Generate the daily challenge deterministically based on the date.
+
+# MOVIE DATABASE
+
+Use movies from TMDB.
+
+Filter movies to avoid obscure films.
+
+Requirements:
+
+* Minimum vote count: 5000
+* Minimum rating: 6.0
+
+Prefer recognizable films.
+
+Mix decades:
+1970s
+1980s
+1990s
+2000s
+2010s
+2020s
+
+Avoid extremely obscure titles.
+
+# POSTERS
+
+Try to use posters without visible years.
+
+If necessary:
+
+* crop poster edges
+* hide obvious release years
+
+The release year should never be visible before the player places the movie.
+
+# SAME YEAR RULE
+
+If two movies share the same release year:
+
+Both placements are considered correct.
+
+Do not punish players.
+
+# POST-GAME MOVIE WATCHED FEATURE
+
+Only after a successful victory:
+
+Ask:
+
+🍿 ¿Cuántas de estas películas has visto?
+
+Show the 10 movies from the completed timeline.
+
+Allow the player to tick which movies they have seen.
+
+Example:
+
+☑ Alien
+☑ Titanic
+☐ Her
+☑ Gladiator
+
+Then calculate:
+
+🍿 Has visto 7 de 10 películas
+
+Include this statistic in the final share card.
+
+# SHARE CARD
+
+Generate a beautiful share card.
+
+Example:
+
+🎬 Timeline Cinema #143
+
+🏆 Victoria
+
+❤️❤️
+
+🔥 x8
+
+🍿 Vistas: 7/10
+
+The card should be visually attractive and suitable for social sharing.
+
+# VISUAL DESIGN
+
+Theme:
+
+"Cinema Archive"
+
+Colors:
+
+* deep black
+* aged gold
+* warm cream
+* dark red accents
+
+Avoid:
+
+* corporate blues
+* dashboard styling
+* generic SaaS appearance
+
+# BACKGROUND
+
+Create a dark cinematic atmosphere.
+
+Add subtle:
+
+* floating dust particles
+* projector light effects
+* soft film grain
+
+Do not overdo animations.
+
+Keep it elegant.
+
+# TIMELINE DESIGN
+
+The timeline must resemble a real film strip.
+
+Movie cards should snap into film frames.
+
+Placed movies should feel like frames of cinema history.
+
+# ANIMATIONS
+
+Add:
+
+* smooth drag and drop
+* card flip animations
+* year reveal animations
+* combo animations
+* victory animations
+* subtle hover effects
+
+Make everything feel polished.
+
+# MOBILE
+
+Mobile-first design.
+
+The game should feel like a premium mobile game.
+
+# GOAL
+
+Build something that feels like a real product people would genuinely play every day and share with friends.

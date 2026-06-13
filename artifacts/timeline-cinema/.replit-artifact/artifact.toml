@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Timeline Cinema"
+version = "1.0.0"
+id = "artifacts/timeline-cinema"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26160
+
+[services.development]
+run = "pnpm --filter @workspace/timeline-cinema run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/timeline-cinema", "run", "build" ]
+publicDir = "artifacts/timeline-cinema/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26160"
+BASE_PATH = "/"
