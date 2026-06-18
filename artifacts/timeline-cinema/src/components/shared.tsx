@@ -50,11 +50,10 @@ export const WrongAnswerFlash = ({ active }: { active: boolean }) => (
 
 export const LivesDisplay = ({ lives }: { lives: number }) => (
   <div className="flex gap-2" data-testid="lives-display">
-    {[0, 1].map(i =>
-      i < lives
-        ? <Heart key={i} className="text-destructive fill-destructive w-6 h-6" />
-        : <HeartCrack key={i} className="text-muted-foreground w-6 h-6" />
-    )}
+    {lives >= 1
+      ? <Heart className="text-destructive fill-destructive w-6 h-6" />
+      : <HeartCrack className="text-muted-foreground w-6 h-6" />
+    }
   </div>
 );
 

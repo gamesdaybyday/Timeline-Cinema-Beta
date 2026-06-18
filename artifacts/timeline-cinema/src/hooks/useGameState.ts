@@ -22,6 +22,8 @@ export interface GameState {
   moviesPlaced: number;
   round: number;
   dailyNumber: number;
+  dailyDate: string;
+  gameMovies: Movie[];
   movieSource: 'tmdb' | 'fallback';
 }
 
@@ -49,6 +51,15 @@ function revealSurvivingCards(hand: HandCard[]): HandCard[] {
   return hand.map(c => ({ ...c, isPixelated: false }));
 }
 
+// ─── Date formatting ─────────────────────────────────────────────────────────
+function formatDailyDate(date: Date): string {
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 // ─── Game initialisation ─────────────────────────────────────────────────────
 /**
  * Build a deterministic daily challenge from the provided movie pool.
@@ -66,6 +77,7 @@ export function buildDailyGame(pool: MoviePool): Omit<GameState, 'phase' | 'live
   const dailyNumber = Math.floor((now.getTime() - epoch) / 86400000) + 1;
   const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
   const random = lcg(seed);
+  const dailyDate = formatDailyDate(now);
 
   const { movies, anchorIds, source } = pool;
 
@@ -89,6 +101,8 @@ export function buildDailyGame(pool: MoviePool): Omit<GameState, 'phase' | 'live
     hand,
     deck,
     dailyNumber,
+    dailyDate,
+    gameMovies: pick10,
     movieSource: source,
   };
 }
@@ -111,7 +125,7 @@ export function useGameState(pool: MoviePool | null) {
 
     setState({
       phase: 'playing',
-      lives: 2,
+      lives: 1,
       combo: 0,
       maxCombo: 0,
       moviesPlaced: 0,

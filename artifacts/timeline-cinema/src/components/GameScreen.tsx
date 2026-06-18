@@ -33,7 +33,7 @@ export default function GameScreen() {
               />
             ))}
           </div>
-          <p className="text-sm text-muted-foreground">Cargando películas...</p>
+          <p className="text-sm text-muted-foreground">Loading movies...</p>
         </div>
       </div>
     );
@@ -48,7 +48,7 @@ export default function GameScreen() {
         <div>
           <h1 className="text-2xl font-serif font-bold text-primary tracking-wide">TIMELINE CINEMA</h1>
           <div className="flex items-center gap-2">
-            <p className="text-sm text-muted-foreground">#{state.dailyNumber}</p>
+            <p className="text-sm text-muted-foreground">{state.dailyDate}</p>
             {/* Subtle source indicator — only visible in dev, for transparency */}
             {state.movieSource === 'fallback' && (
               <span className="text-[10px] text-muted-foreground/50 border border-muted-foreground/20 rounded px-1">
@@ -67,12 +67,12 @@ export default function GameScreen() {
         <div className="flex-1 flex flex-col justify-center">
           <div className="text-center mb-4">
             <h2 className="text-lg font-medium text-foreground/80">
-              {state.moviesPlaced < 10 ? `Colocadas: ${state.moviesPlaced}/10` : '¡Completado!'}
+              {state.moviesPlaced < 10 ? `Placed: ${state.moviesPlaced}/10` : 'Completed!'}
             </h2>
             <p className="text-sm text-primary animate-pulse">
               {selectedCard
-                ? '¿Dónde va esta película? Toca la línea punteada.'
-                : 'Selecciona una película de tu mano.'}
+                ? 'Where does this movie go? Tap the dotted line.'
+                : 'Select a movie from your hand.'}
             </p>
           </div>
 
