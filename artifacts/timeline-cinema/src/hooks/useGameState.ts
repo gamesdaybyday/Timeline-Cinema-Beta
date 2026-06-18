@@ -12,7 +12,7 @@ export interface HandCard {
 }
 
 export interface GameState {
-  phase: 'playing' | 'won' | 'lost';
+  phase: 'playing' | 'won' | 'lost' | 'error';
   lives: number;
   combo: number;
   maxCombo: number;
@@ -23,13 +23,30 @@ export interface GameState {
   round: number;
   dailyNumber: number;
   dailyDate: string;
+  /** The first 10 movies selected for the game — used for the "movies watched" result screen. */
   gameMovies: Movie[];
   movieSource: 'tmdb' | 'fallback';
+  errorMessage?: string;
 }
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const HAND_SIZE = 3;
+const PLACEMENTS_TO_WIN = 10;
+/**
+ * Total movies to pick per game.
+ *
+ * Hand starts with HAND_SIZE (3) cards.
+ * We need PLACEMENTS_TO_WIN (10) placements, each requiring a fresh draw.
+ * So we need at least HAND_SIZE + PLACEMENTS_TO_WIN = 13 movies.
+ * We pick TOTAL_PICK (20) as a generous buffer against broken poster
+ * replacements consuming deck cards unexpectedly.
+ */
+const TOTAL_PICK = 20;
+const MIN_REQUIRED = HAND_SIZE + PLACEMENTS_TO_WIN; // 13
 
 // ─── LCG seeded RNG (deterministic, date-based) ───────────────────────────────
 function lcg(seed: number) {
-  let s = seed >>> 0; // force unsigned 32-bit
+  let s = seed >>> 0;
   return function (): number {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
@@ -51,6 +68,16 @@ function revealSurvivingCards(hand: HandCard[]): HandCard[] {
   return hand.map(c => ({ ...c, isPixelated: false }));
 }
 
+// ─── Draw helper — fills hand to HAND_SIZE from the deck ─────────────────────
+function drawToFull(hand: HandCard[], deck: Movie[]): { hand: HandCard[]; deck: Movie[] } {
+  const newHand = [...hand];
+  const newDeck = [...deck];
+  while (newHand.length < HAND_SIZE && newDeck.length > 0) {
+    newHand.push({ movie: newDeck.shift()!, isPixelated: true });
+  }
+  return { hand: newHand, deck: newDeck };
+}
+
 // ─── Date formatting ─────────────────────────────────────────────────────────
 function formatDailyDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
@@ -64,12 +91,11 @@ function formatDailyDate(date: Date): string {
 /**
  * Build a deterministic daily challenge from the provided movie pool.
  *
- * Selection rules:
- *  1. Anchor movie  → must be in pool.anchorIds (curated famous movies).
- *     Pick deterministically from that subset.
- *  2. Remaining 10 → picked from the rest of the pool (filtered, deduped).
+ * Picks up to TOTAL_PICK (20) movies so the deck stays full throughout the
+ * game even when broken-poster replacements consume extra deck cards.
  *
- * All players get identical cards on the same calendar day.
+ * Minimum required: MIN_REQUIRED (13) — if the pool is too small the game
+ * enters an 'error' phase instead of starting with an unplayable hand.
  */
 export function buildDailyGame(pool: MoviePool): Omit<GameState, 'phase' | 'lives' | 'combo' | 'maxCombo' | 'moviesPlaced' | 'round'> {
   const now = new Date();
@@ -81,28 +107,56 @@ export function buildDailyGame(pool: MoviePool): Omit<GameState, 'phase' | 'live
 
   const { movies, anchorIds, source } = pool;
 
-  // Split pool into anchor candidates and the rest
+  // Split pool into anchor candidates and non-anchors
   const anchorCandidates = movies.filter(m => anchorIds.has(m.id));
   const nonAnchor = movies.filter(m => !anchorIds.has(m.id));
 
-  // If no anchor candidates found (shouldn't happen), fall back to first movie
   const shuffledAnchors = seededShuffle(anchorCandidates.length > 0 ? anchorCandidates : movies, random);
   const anchor = shuffledAnchors[0];
 
-  // Pick 10 movies from the non-anchor pool (shuffled deterministically)
+  // Shuffle the non-anchor pool and pick up to TOTAL_PICK movies
   const shuffledRest = seededShuffle(nonAnchor.filter(m => m.id !== anchor.id), random);
-  const pick10 = shuffledRest.slice(0, 10);
+  const pickN = shuffledRest.slice(0, TOTAL_PICK);
 
-  const hand: HandCard[] = pick10.slice(0, 3).map(movie => ({ movie, isPixelated: true }));
-  const deck = pick10.slice(3);
+  // Validate pool size
+  if (pickN.length < MIN_REQUIRED) {
+    console.error(
+      `[Timeline Cinema] ⚠️  Pool too small! Got ${pickN.length} non-anchor movies, need ${MIN_REQUIRED}. ` +
+      `Total pool: ${movies.length}`
+    );
+    return {
+      timeline: [anchor],
+      hand: [],
+      deck: pickN,
+      dailyNumber,
+      dailyDate,
+      gameMovies: pickN.slice(0, PLACEMENTS_TO_WIN),
+      movieSource: source,
+      errorMessage: 'Not enough movies loaded. Please refresh the challenge.',
+    };
+  }
+
+  // gameMovies = first 10 of the pick (shown in the "movies watched" result screen)
+  const gameMovies = pickN.slice(0, PLACEMENTS_TO_WIN);
+
+  // Build initial hand (3 cards) and deck (remaining)
+  const initialHand: HandCard[] = pickN.slice(0, HAND_SIZE).map(movie => ({ movie, isPixelated: true }));
+  const deck = pickN.slice(HAND_SIZE);
+
+  console.log(
+    `[Timeline Cinema] 🃏 Game built — ` +
+    `pool: ${movies.length}, after filter: ${pickN.length} picked, ` +
+    `anchor: "${anchor.title}" (${anchor.year}), ` +
+    `hand: ${initialHand.length}, deck: ${deck.length} (${PLACEMENTS_TO_WIN} needed to win)`
+  );
 
   return {
     timeline: [anchor],
-    hand,
+    hand: initialHand,
     deck,
     dailyNumber,
     dailyDate,
-    gameMovies: pick10,
+    gameMovies,
     movieSource: source,
   };
 }
@@ -116,15 +170,10 @@ export function useGameState(pool: MoviePool | null) {
   const initGame = useCallback((moviePool: MoviePool) => {
     const daily = buildDailyGame(moviePool);
 
-    console.log(
-      `[Timeline Cinema] Game init — source: ${daily.movieSource}, ` +
-      `pool: ${moviePool.movies.length} movies, deck: ${daily.deck.length}, ` +
-      `anchor: "${daily.timeline[0].title}" (${daily.timeline[0].year}), ` +
-      `daily #${daily.dailyNumber}`
-    );
+    const initialPhase: GameState['phase'] = daily.errorMessage ? 'error' : 'playing';
 
     setState({
-      phase: 'playing',
+      phase: initialPhase,
       lives: 2,
       combo: 0,
       maxCombo: 0,
@@ -154,34 +203,37 @@ export function useGameState(pool: MoviePool | null) {
       const newTimeline = [...timeline];
       newTimeline.splice(indexInTimeline, 0, movie);
 
-      const survivingHand = revealSurvivingCards(
-        state.hand.filter(c => c.movie.id !== movie.id)
-      );
-
-      const newDeck = [...state.deck];
-      if (newDeck.length > 0) {
-        survivingHand.push({ movie: newDeck.shift()!, isPixelated: true });
-      }
+      // Remove played card, reveal survivors, then fill hand back to HAND_SIZE
+      const survivors = revealSurvivingCards(state.hand.filter(c => c.movie.id !== movie.id));
+      const { hand: newHand, deck: newDeck } = drawToFull(survivors, state.deck);
 
       const moviesPlaced = state.moviesPlaced + 1;
       const combo = state.combo + 1;
       const maxCombo = Math.max(state.maxCombo, combo);
 
       console.log(
-        `[Timeline Cinema] ✓ Correct! "${movie.title}" (${movie.year}) ` +
-        `at index ${indexInTimeline}. Placed: ${moviesPlaced}/10 | Combo: ${combo}`
+        `[Timeline Cinema] ✓ Placed "${movie.title}" (${movie.year}) ` +
+        `at index ${indexInTimeline} | placed: ${moviesPlaced}/${PLACEMENTS_TO_WIN} | ` +
+        `hand: ${newHand.length} | deck remaining: ${newDeck.length} | combo: ${combo}`
       );
+
+      if (newDeck.length === 0 && moviesPlaced < PLACEMENTS_TO_WIN) {
+        console.warn(
+          `[Timeline Cinema] ⚠️  Deck exhausted at placement ${moviesPlaced}/${PLACEMENTS_TO_WIN}. ` +
+          `Hand size: ${newHand.length}. This should not happen with a 20-card pick.`
+        );
+      }
 
       setState(prev => ({
         ...prev!,
         timeline: newTimeline,
-        hand: survivingHand,
+        hand: newHand,
         deck: newDeck,
         moviesPlaced,
         combo,
         maxCombo,
         round: prev!.round + 1,
-        phase: moviesPlaced === 10 ? 'won' : 'playing',
+        phase: moviesPlaced === PLACEMENTS_TO_WIN ? 'won' : 'playing',
       }));
       setSelectedCard(null);
 
@@ -211,21 +263,19 @@ export function useGameState(pool: MoviePool | null) {
 
   /**
    * Called when a card's poster image fails to load at runtime.
-   * Removes the broken card from the hand and replaces it with the next
-   * deck entry (if any), keeping the hand playable.
+   * Removes the broken card and refills hand to HAND_SIZE from the deck.
    */
   const replaceBrokenCard = useCallback((movieId: number) => {
     setState(prev => {
       if (!prev) return prev;
-      const newHand = prev.hand.filter(c => c.movie.id !== movieId);
-      const newDeck = [...prev.deck];
-      if (newDeck.length > 0) {
-        newHand.push({ movie: newDeck.shift()!, isPixelated: true });
-      }
-      console.warn(`[Timeline Cinema] Replaced broken-poster card id=${movieId}`);
+      const withoutBroken = prev.hand.filter(c => c.movie.id !== movieId);
+      const { hand: newHand, deck: newDeck } = drawToFull(withoutBroken, prev.deck);
+      console.warn(
+        `[Timeline Cinema] Replaced broken-poster card id=${movieId} | ` +
+        `hand: ${newHand.length} | deck remaining: ${newDeck.length}`
+      );
       return { ...prev, hand: newHand, deck: newDeck };
     });
-    // If the broken card was selected, deselect it
     setSelectedCard(prev => (prev?.movie.id === movieId ? null : prev));
   }, []);
 

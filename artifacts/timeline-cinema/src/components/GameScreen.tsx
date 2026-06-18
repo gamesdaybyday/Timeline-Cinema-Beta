@@ -39,6 +39,27 @@ export default function GameScreen() {
     );
   }
 
+  // Error screen — pool was too small to build a valid game
+  if (state.phase === 'error') {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-4 p-8 text-center">
+        <ParticleBackground />
+        <div className="z-10 flex flex-col items-center gap-4 max-w-sm">
+          <h1 className="text-3xl font-serif font-bold text-primary tracking-wide">TIMELINE CINEMA</h1>
+          <p className="text-muted-foreground">
+            {state.errorMessage ?? 'Not enough movies loaded. Please refresh the challenge.'}
+          </p>
+          <button
+            onClick={() => pool && initGame(pool)}
+            className="mt-2 px-6 py-2 rounded-md bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground overflow-hidden flex flex-col font-sans">
       <ParticleBackground />
