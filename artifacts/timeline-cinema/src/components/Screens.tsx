@@ -27,12 +27,6 @@ const MovieCheckbox = ({
     >
       {checked && <span className="text-primary-foreground text-xs font-bold">✓</span>}
     </div>
-    <img
-      src={`${POSTER_BASE}${movie.posterPath}`}
-      alt={movie.title}
-      className="w-8 h-12 object-cover rounded flex-shrink-0"
-      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-    />
     <span className="text-sm text-foreground leading-tight">{movie.title}</span>
     <span className="ml-auto text-xs text-muted-foreground flex-shrink-0">{movie.year}</span>
   </label>
