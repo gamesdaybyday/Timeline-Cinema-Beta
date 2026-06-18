@@ -119,13 +119,13 @@ export function useGameState(pool: MoviePool | null) {
     console.log(
       `[Timeline Cinema] Game init — source: ${daily.movieSource}, ` +
       `pool: ${moviePool.movies.length} movies, deck: ${daily.deck.length}, ` +
-      `anchor: "${daily.timeline[0].titleEs}" (${daily.timeline[0].year}), ` +
+      `anchor: "${daily.timeline[0].title}" (${daily.timeline[0].year}), ` +
       `daily #${daily.dailyNumber}`
     );
 
     setState({
       phase: 'playing',
-      lives: 1,
+      lives: 2,
       combo: 0,
       maxCombo: 0,
       moviesPlaced: 0,
@@ -168,7 +168,7 @@ export function useGameState(pool: MoviePool | null) {
       const maxCombo = Math.max(state.maxCombo, combo);
 
       console.log(
-        `[Timeline Cinema] ✓ Correct! "${movie.titleEs}" (${movie.year}) ` +
+        `[Timeline Cinema] ✓ Correct! "${movie.title}" (${movie.year}) ` +
         `at index ${indexInTimeline}. Placed: ${moviesPlaced}/10 | Combo: ${combo}`
       );
 
@@ -193,7 +193,7 @@ export function useGameState(pool: MoviePool | null) {
       const revealedHand = revealSurvivingCards(state.hand);
 
       console.log(
-        `[Timeline Cinema] ✗ Wrong! "${movie.titleEs}" (${movie.year}) ` +
+        `[Timeline Cinema] ✗ Wrong! "${movie.title}" (${movie.year}) ` +
         `at index ${indexInTimeline}. Lives left: ${lives}`
       );
 
@@ -209,11 +209,32 @@ export function useGameState(pool: MoviePool | null) {
     }
   }, [state, selectedCard]);
 
+  /**
+   * Called when a card's poster image fails to load at runtime.
+   * Removes the broken card from the hand and replaces it with the next
+   * deck entry (if any), keeping the hand playable.
+   */
+  const replaceBrokenCard = useCallback((movieId: number) => {
+    setState(prev => {
+      if (!prev) return prev;
+      const newHand = prev.hand.filter(c => c.movie.id !== movieId);
+      const newDeck = [...prev.deck];
+      if (newDeck.length > 0) {
+        newHand.push({ movie: newDeck.shift()!, isPixelated: true });
+      }
+      console.warn(`[Timeline Cinema] Replaced broken-poster card id=${movieId}`);
+      return { ...prev, hand: newHand, deck: newDeck };
+    });
+    // If the broken card was selected, deselect it
+    setSelectedCard(prev => (prev?.movie.id === movieId ? null : prev));
+  }, []);
+
   return {
     state,
     selectedCard,
     setSelectedCard,
     placeMovie,
+    replaceBrokenCard,
     isWrongAnswer,
     initGame,
     pool,

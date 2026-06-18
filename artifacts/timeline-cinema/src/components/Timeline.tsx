@@ -35,9 +35,9 @@ export const Timeline = ({
               animate={{ scale: 1, opacity: 1 }}
               className="relative w-32 sm:w-40 aspect-[2/3] rounded border-2 border-border overflow-hidden mx-2 flex-shrink-0 bg-card"
             >
-              <PosterImage posterPath={movie.posterPath} alt={movie.titleEs} />
+              <PosterImage posterPath={movie.posterPath} alt={movie.title} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-3">
-                <p className="text-xs sm:text-sm font-semibold text-white leading-tight mb-1">{movie.titleEs}</p>
+                <p className="text-xs sm:text-sm font-semibold text-white leading-tight mb-1">{movie.title}</p>
                 {showYears && (
                   <p className="text-primary font-bold font-serif text-lg">{movie.year}</p>
                 )}

@@ -29,11 +29,11 @@ const MovieCheckbox = ({
     </div>
     <img
       src={`${POSTER_BASE}${movie.posterPath}`}
-      alt={movie.titleEs}
+      alt={movie.title}
       className="w-8 h-12 object-cover rounded flex-shrink-0"
       onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
     />
-    <span className="text-sm text-foreground leading-tight">{movie.titleEs}</span>
+    <span className="text-sm text-foreground leading-tight">{movie.title}</span>
     <span className="ml-auto text-xs text-muted-foreground flex-shrink-0">{movie.year}</span>
   </label>
 );
@@ -60,7 +60,7 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
     : 'Movies seen: not answered';
 
   const handleShare = () => {
-    const livesEmoji = state.lives === 1 ? '❤️' : '💔';
+    const livesEmoji = state.lives >= 2 ? '❤️' : '💔';
     const text =
       `🎬 Timeline Cinema\n` +
       `📅 ${state.dailyDate}\n` +
@@ -87,7 +87,7 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
             <div className="flex justify-center gap-4 mb-8">
               <div className="bg-background px-4 py-2 rounded-lg border border-border">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Lives</p>
-                <p className="text-xl">{state.lives === 1 ? '❤️' : '💔'}</p>
+                <p className="text-xl">{state.lives >= 2 ? '❤️' : '💔'}</p>
               </div>
               <div className="bg-background px-4 py-2 rounded-lg border border-border">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Max Combo</p>

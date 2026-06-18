@@ -7,7 +7,7 @@ import { VictoryScreen, GameOverScreen } from './Screens';
 
 export default function GameScreen() {
   const { pool, loading } = useTmdbMovies();
-  const { state, selectedCard, setSelectedCard, placeMovie, isWrongAnswer, initGame } = useGameState(pool);
+  const { state, selectedCard, setSelectedCard, placeMovie, replaceBrokenCard, isWrongAnswer, initGame } = useGameState(pool);
 
   // Start the game as soon as the movie pool is available
   // (pool arriving triggers this; state check prevents double-init)
@@ -93,6 +93,7 @@ export default function GameScreen() {
               onSelect={() =>
                 setSelectedCard(selectedCard?.movie.id === card.movie.id ? null : card)
               }
+              onPosterError={replaceBrokenCard}
             />
           ))}
         </div>

@@ -3,7 +3,7 @@ import { Heart, HeartCrack } from 'lucide-react';
 import { HandCard } from '../hooks/useGameState';
 
 // Poster base URL — publicly accessible TMDB image CDN (no API key required)
-const POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
+const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 
 export const ParticleBackground = () => {
   return (
@@ -50,7 +50,7 @@ export const WrongAnswerFlash = ({ active }: { active: boolean }) => (
 
 export const LivesDisplay = ({ lives }: { lives: number }) => (
   <div className="flex gap-2" data-testid="lives-display">
-    {lives >= 1
+    {lives >= 2
       ? <Heart className="text-destructive fill-destructive w-6 h-6" />
       : <HeartCrack className="text-muted-foreground w-6 h-6" />
     }
@@ -87,10 +87,12 @@ export const MovieCard = ({
   card,
   isSelected,
   onSelect,
+  onPosterError,
 }: {
   card: HandCard;
   isSelected: boolean;
   onSelect: () => void;
+  onPosterError?: (movieId: number) => void;
 }) => {
   const posterUrl = `${POSTER_BASE}${card.movie.posterPath}`;
 
@@ -109,14 +111,14 @@ export const MovieCard = ({
       {/* Poster — blurred when pixelated, sharp when revealed */}
       <img
         src={posterUrl}
-        alt={card.movie.titleEs}
+        alt={card.movie.title}
         className={`w-full h-full object-cover transition-all duration-300 ${
           card.isPixelated ? 'pixelated-poster' : 'poster-revealed'
         }`}
         onError={e => {
-          // Hide broken images — only movies with valid posters enter the game
           (e.currentTarget as HTMLImageElement).style.display = 'none';
           console.warn(`[Timeline Cinema] Poster failed to load: ${posterUrl}`);
+          onPosterError?.(card.movie.id);
         }}
       />
 
@@ -130,7 +132,7 @@ export const MovieCard = ({
       {/* Title overlay */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 to-transparent p-2">
         <p className="text-[10px] sm:text-xs text-white font-medium leading-tight">
-          {card.movie.titleEs}
+          {card.movie.title}
         </p>
       </div>
     </motion.div>
