@@ -55,11 +55,16 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
   };
 
   const watchedCount = watched.size;
-  const watchedLabel = watchedSubmitted
-    ? `Movies seen: ${watchedCount}/10`
-    : 'Movies seen: not answered';
 
+  // handleShare reads watched.size directly — never from derived state —
+  // because setWatchedSubmitted() is async and would still be false at call time.
   const handleShare = () => {
+    const count = watched.size;
+    const seenLabel = `Movies seen: ${count}/10`;
+
+    console.log('[Timeline Cinema] Watched IDs before saving:', [...watched]);
+    console.log('[Timeline Cinema] Watched count for share text:', count);
+
     const livesEmoji = state.lives >= 2 ? '❤️' : '💔';
     const text =
       `🎬 Timeline Cinema\n` +
@@ -67,7 +72,11 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
       `🏆 Victory\n` +
       `${livesEmoji}\n` +
       `🔥 ×${state.maxCombo}\n` +
-      `🍿 ${watchedLabel}`;
+      `🍿 ${seenLabel}`;
+
+    console.log('[Timeline Cinema] Final share text:', text);
+
+    setWatchedSubmitted(true);
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -130,7 +139,7 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
                 {watchedCount} / 10 selected
               </div>
               <Button
-                onClick={() => { setWatchedSubmitted(true); handleShare(); }}
+                onClick={handleShare}
                 className="w-full font-bold"
                 size="lg"
               >
