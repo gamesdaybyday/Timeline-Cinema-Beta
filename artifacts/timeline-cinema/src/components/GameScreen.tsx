@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useGameState } from '../hooks/useGameState';
 import { useTmdbMovies } from '../hooks/useTmdbMovies';
+import { useStreak } from '../hooks/useStreak';
 import { Timeline } from './Timeline';
 import { ParticleBackground, WrongAnswerFlash, LivesDisplay, ComboDisplay, MovieCard } from './shared';
 import { VictoryScreen, GameOverScreen } from './Screens';
@@ -8,16 +9,22 @@ import { VictoryScreen, GameOverScreen } from './Screens';
 export default function GameScreen() {
   const { pool, loading } = useTmdbMovies();
   const { state, selectedCard, setSelectedCard, placeMovie, replaceBrokenCard, isWrongAnswer, initGame } = useGameState(pool);
+  const { streak, recordWin } = useStreak();
 
   // Start the game as soon as the movie pool is available
-  // (pool arriving triggers this; state check prevents double-init)
   useEffect(() => {
     if (pool !== null && state === null) {
       initGame(pool);
     }
   }, [pool, state, initGame]);
 
-  // Loading screen while fetching from TMDB (or falling back)
+  // Record a win the moment the game transitions to 'won'
+  useEffect(() => {
+    if (state?.phase === 'won') {
+      recordWin();
+    }
+  }, [state?.phase, recordWin]);
+
   if (loading || !state) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-4">
@@ -39,7 +46,6 @@ export default function GameScreen() {
     );
   }
 
-  // Error screen — pool was too small to build a valid game
   if (state.phase === 'error') {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-4 p-8 text-center">
@@ -70,7 +76,6 @@ export default function GameScreen() {
           <h1 className="text-2xl font-serif font-bold text-primary tracking-wide">TIMELINE CINEMA</h1>
           <div className="flex items-center gap-2">
             <p className="text-sm text-muted-foreground">{state.dailyDate}</p>
-            {/* Subtle source indicator — only visible in dev, for transparency */}
             {state.movieSource === 'fallback' && (
               <span className="text-[10px] text-muted-foreground/50 border border-muted-foreground/20 rounded px-1">
                 offline
@@ -80,7 +85,14 @@ export default function GameScreen() {
         </div>
         <div className="flex flex-col items-end gap-2">
           <LivesDisplay lives={state.lives} />
-          <ComboDisplay combo={state.combo} />
+          <div className="flex items-center gap-2">
+            {streak > 0 && (
+              <span className="text-xs text-muted-foreground font-medium">
+                ⭐ {streak}-day streak
+              </span>
+            )}
+            <ComboDisplay combo={state.combo} />
+          </div>
         </div>
       </header>
 
@@ -121,7 +133,7 @@ export default function GameScreen() {
       </main>
 
       {state.phase === 'won' && (
-        <VictoryScreen state={state} onReplay={() => pool && initGame(pool)} />
+        <VictoryScreen state={state} streak={streak} onReplay={() => pool && initGame(pool)} />
       )}
       {state.phase === 'lost' && (
         <GameOverScreen state={state} onReplay={() => pool && initGame(pool)} />

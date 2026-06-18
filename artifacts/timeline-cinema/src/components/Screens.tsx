@@ -4,8 +4,6 @@ import { Movie } from '../data/movies';
 import { Button } from './ui/button';
 import { Share2, RotateCcw } from 'lucide-react';
 
-const POSTER_BASE = 'https://image.tmdb.org/t/p/w92';
-
 // ─── Movie checkbox row ───────────────────────────────────────────────────────
 const MovieCheckbox = ({
   movie,
@@ -33,7 +31,15 @@ const MovieCheckbox = ({
 );
 
 // ─── Victory screen ───────────────────────────────────────────────────────────
-export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay: () => void }) => {
+export const VictoryScreen = ({
+  state,
+  streak,
+  onReplay,
+}: {
+  state: GameState;
+  streak: number;
+  onReplay: () => void;
+}) => {
   const [step, setStep] = useState<'stats' | 'watched'>('stats');
   const [watched, setWatched] = useState<Set<number>>(new Set());
   const [watchedSubmitted, setWatchedSubmitted] = useState(false);
@@ -55,20 +61,19 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
   const handleShare = () => {
     const count = watched.size;
     const seenLabel = `Movies seen: ${count}/10`;
-
-    console.log('[Timeline Cinema] Watched IDs before saving:', [...watched]);
-    console.log('[Timeline Cinema] Watched count for share text:', count);
+    const streakLabel = streak > 1 ? `⭐ ${streak}-day streak` : null;
 
     const livesEmoji = state.lives >= 2 ? '❤️' : '💔';
-    const text =
-      `🎬 Timeline Cinema\n` +
-      `📅 ${state.dailyDate}\n` +
-      `🏆 Victory\n` +
-      `${livesEmoji}\n` +
-      `🔥 ×${state.maxCombo}\n` +
-      `🍿 ${seenLabel}`;
-
-    console.log('[Timeline Cinema] Final share text:', text);
+    const lines = [
+      `🎬 Timeline Cinema`,
+      `📅 ${state.dailyDate}`,
+      `🏆 Victory`,
+      livesEmoji,
+      `🔥 ×${state.maxCombo}`,
+      ...(streakLabel ? [streakLabel] : []),
+      `🍿 ${seenLabel}`,
+    ];
+    const text = lines.join('\n');
 
     setWatchedSubmitted(true);
     navigator.clipboard.writeText(text).then(() => {
@@ -87,7 +92,7 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
             <h1 className="text-4xl font-serif font-bold text-primary mb-2">🏆 VICTORY</h1>
             <p className="text-muted-foreground mb-6">{state.dailyDate}</p>
 
-            <div className="flex justify-center gap-4 mb-8">
+            <div className="flex justify-center gap-3 mb-8 flex-wrap">
               <div className="bg-background px-4 py-2 rounded-lg border border-border">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Lives</p>
                 <p className="text-xl">{state.lives >= 2 ? '❤️' : '💔'}</p>
@@ -96,6 +101,14 @@ export const VictoryScreen = ({ state, onReplay }: { state: GameState; onReplay:
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Max Combo</p>
                 <p className="text-xl font-bold text-primary">🔥 {state.maxCombo}</p>
               </div>
+              {streak > 0 && (
+                <div className="bg-background px-4 py-2 rounded-lg border border-border">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Streak</p>
+                  <p className="text-xl font-bold text-primary">
+                    ⭐ {streak} {streak === 1 ? 'day' : 'days'}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="space-y-3">
